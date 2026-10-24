@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FYP Portal</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      #printAuditArea, #printAuditArea * { visibility: visible; }
+      #printAuditArea { position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 20px; background: #fff; }
+      .no-print { display: none !important; }
+    }
+    .custom-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #f8fafc; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col text-[13px]">
+
+  <!-- Notification Toast -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl max-w-sm w-full p-5 space-y-3 border border-slate-200">
+      <h3 id="confirmTitle" class="text-sm font-semibold text-slate-900">Confirm Action</h3>
+      <p id="confirmMessage" class="text-xs text-slate-600">Are you sure you want to proceed?</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="confirmCancelBtn" type="button" class="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded transition">Cancel</button>
+        <button id="confirmProceedBtn" type="button" class="px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTHENTICATION SCREEN -->
+  <div id="authScreen" class="fixed inset-0 bg-slate-100 z-40 flex items-center justify-center p-4">
+    <div class="max-w-sm w-full bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      
+      <div class="p-6 text-center border-b border-slate-100">
+        <div class="w-10 h-10 rounded-lg bg-slate-900 text-white font-bold flex items-center justify-center mx-auto text-sm mb-3">
+          FP
+        </div>
+        <h2 class="text-base font-bold text-slate-900">FYP Portal</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Project Tracking & Supervisor Consultation</p>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <form id="formLogin" class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Email</label>
+            <input type="email" id="loginEmail" placeholder="student@uni.edu" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" required>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Password</label>
+            <input type="password" id="loginPassword" placeholder="••••••••" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" required>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-lg text-xs transition">
+            Sign In
+          </button>
+
+          <div class="pt-3 border-t border-slate-100 space-y-2">
+            <span class="text-[11px] text-slate-400 block font-medium">Quick Sign In:</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="quickStudentLoginBtn" type="button" class="p-2 border border-slate-200 rounded-lg bg-slate-50 hover:bg-slate-100 text-left text-xs transition">
+                <span class="font-semibold text-slate-900 block">Student</span>
+                <span class="text-[10px] text-slate-500">student@uni.edu</span>
+              </button>
+              <button id="quickSupervisorLoginBtn" type="button" class="p-2 border border-slate-200 rounded-lg bg-slate-50 hover:bg-slate-100 text-left text-xs transition">
+                <span class="font-semibold text-slate-900 block">Supervisor</span>
+                <span class="text-[10px] text-slate-500">supervisor@uni.edu</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- APPLICATION SHELL -->
+  <div id="appShell" class="flex-1 flex min-h-screen">
+    
+    <!-- SIDEBAR -->
+    <aside class="w-60 bg-white border-r border-slate-200 flex flex-col justify-between shrink-0 no-print">
+      
+      <div class="p-4 space-y-4">
+        <!-- Brand -->
+        <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+          <div class="w-7 h-7 rounded bg-slate-900 text-white flex items-center justify-center font-bold text-xs">
+            FP
+          </div>
+          <div>
+            <span class="font-bold text-slate-900 text-xs block leading-tight">FYP Portal</span>
+            <span id="sideRoleTag" class="text-[10px] text-slate-500 uppercase font-medium">Student</span>
+          </div>
+        </div>
+
+        <!-- Nav Links -->
+        <nav id="sidebarNav" class="space-y-1">
+          <!-- Injected via JS -->
+        </nav>
+      </div>
+
+      <!-- Footer User Info -->
+      <div class="p-4 border-t border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="min-w-0">
+            <span id="sideUserName" class="font-semibold text-slate-900 text-xs block truncate">User</span>
+            <span id="sideUserEmail" class="text-[10px] text-slate-500 block truncate">user@uni.edu</span>
+          </div>
+        </div>
+        <button id="logoutBtn" type="button" class="w-full py-1.5 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded transition text-center">
+          Sign Out
+        </button>
+      </div>
+
+    </aside>
+
+    <!-- MAIN BODY -->
+    <div class="flex-1 flex flex-col min-w-0">
+      
+      <!-- Top Bar -->
+      <header class="bg-white border-b border-slate-200 h-13 px-6 flex items-center justify-between no-print">
+        <div class="flex items-center gap-2">
+          <span id="topSectionName" class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Student</span>
+          <span class="text-slate-300">/</span>
+          <h2 id="topPageTitle" class="text-sm font-bold text-slate-900">Dashboard</h2>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button id="btnConfigureProjectTop" type="button" class="text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-200 rounded px-2.5 py-1 bg-white hover:bg-slate-50 transition">
+            Project Settings
+          </button>
+        </div>
+      </header>
+
+      <!-- CONTENT VIEWS -->
+      <main class="flex-1 p-6 max-w-6xl w-full mx-auto space-y-6">
+
+        <!-- ==================== STUDENT VIEWS ==================== -->
+
+        <!-- S1: DASHBOARD -->
+        <section id="vStdDashboard" class="view-panel space-y-5 hidden">
+          
+          <!-- Compact Project Info Header -->
+          <div class="bg-white p-4 rounded-lg border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Project Title</span>
+              <h1 id="dispDashTitle" class="text-sm sm:text-base font-bold text-slate-900">No project title set</h1>
+            </div>
+            <div class="flex items-center gap-4 text-xs text-slate-500 shrink-0">
+              <div>Supervisor: <span id="dispDashSupervisor" class="font-semibold text-slate-800">Unassigned</span></div>
+              <div>Team: <span id="dispDashTeam" class="font-semibold text-slate-800">Unassigned</span></div>
+            </div>
+          </div>
+
+          <!-- 4 Simple Stats -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-white p-4 rounded-lg border border-slate-200">
+              <span class="text-[11px] text-slate-500 font-medium uppercase">Approved Hours</span>
+              <div id="statStdApprovedHours" class="text-2xl font-bold text-slate-900 mt-0.5">0.0</div>
+            </div>
+            <div class="bg-white p-4 rounded-lg border border-slate-200">
+              <span class="text-[11px] text-slate-500 font-medium uppercase">Pending Review</span>
+              <div id="statStdPending" class="text-2xl font-bold text-amber-600 mt-0.5">0</div>
+            </div>
+            <div class="bg-white p-4 rounded-lg border border-slate-200">
+              <span class="text-[11px] text-slate-500 font-medium uppercase">Tasks Completed</span>
+              <div id="statStdTasks" class="text-2xl font-bold text-slate-900 mt-0.5">0/0</div>
+            </div>
+            <div class="bg-white p-4 rounded-lg border border-slate-200">
+              <span class="text-[11px] text-slate-500 font-medium uppercase">Meetings</span>
+              <div id="statStdMeetings" class="text-2xl font-bold text-slate-900 mt-0.5">0</div>
+            </div>
+          </div>
+
+          <!-- Activity Section -->
+          <div class="bg-white rounded-lg border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-900 text-xs uppercase tracking-wider">Recent Worklogs</h3>
+              <button id="btnOpenAddLogStdDash" type="button" class="text-xs bg-slate-900 hover:bg-slate-800 text-white font-medium px-3 py-1.5 rounded transition">
+                + Log Activity
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 border-y border-slate-200 text-[11px]">
+                  <tr>
+                    <th class="py-2 px-3">Date</th>
+                    <th class="py-2 px-3">Week</th>
+                    <th class="py-2 px-3">Category</th>
+                    <th class="py-2 px-3">Task Summary</th>
+                    <th class="py-2 px-3">Hours</th>
+                    <th class="py-2 px-3">Supervisor Feedback</th>
+                    <th class="py-2 px-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyStdDashLogs" class="divide-y divide-slate-100">
+                  <!-- Injected via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- S2: PROJECT INFO & EDIT -->
+        <section id="vStdProject" class="view-panel space-y-4 hidden">
+          <div class="bg-white p-6 rounded-lg border border-slate-200 space-y-4">
+            <div class="border-b border-slate-100 pb-3">
+              <h2 class="text-sm font-bold text-slate-900">Project Information</h2>
+              <p class="text-xs text-slate-500">Configure your official project title, supervisor, and group roster.</p>
+            </div>
+
+            <form id="formSaveProjectDetails" class="space-y-4 max-w-xl text-xs">
+              <div>
+                <label class="block font-medium text-slate-700 mb-1">Project Title</label>
+                <input type="text" id="inProjTitle" placeholder="Enter project title" class="w-full bg-slate-50 border border-slate-200 rounded p-2 text-xs focus:ring-1 focus:ring-slate-900" required>
+              </div>
+
+              <div>
+                <label class="block font-medium text-slate-700 mb-1">Department</label>
+                <input type="text" id="inProjDept" placeholder="Department of Computer Science" class="w-full bg-slate-50 border border-slate-200 rounded p-2 text-xs focus:ring-1 focus:ring-slate-900">
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-medium text-slate-700 mb-1">Supervisor Name</label>
+                  <input type="text" id="inProjSupervisor" placeholder="Dr. ..." class="w-full bg-slate-50 border border-slate-200 rounded p-2 text-xs focus:ring-1 focus:ring-slate-900">
+                </div>
+                <div>
+                  <label class="block font-medium text-slate-700 mb-1">Academic Session</label>
+                  <input type="text" id="inProjBatch" placeholder="2026-2027" class="w-full bg-slate-50 border border-slate-200 rounded p-2 text-xs focus:ring-1 focus:ring-slate-900">
+                </div>
+              </div>
+
+              <div>
+                <label class="block font-medium text-slate-700 mb-1">Team Members (Comma-separated)</label>
+                <input type="text" id="inProjTeam" placeholder="Student 1, Student 2" class="w-full bg-slate-50 border border-slate-200 rounded p-2 text-xs focus:ring-1 focus:ring-slate-900">
+              </div>
+
+              <div>
+                <label class="block font-medium text-slate-700 mb-1">Abstract / Scope</label>
+                <textarea id="inProjAbstract" rows="3" placeholder="Brief project summary..." class="w-full bg-slate-50 border border-slate-200 rounded p-2 text-xs focus:ring-1 focus:ring-slate-900"></textarea>
+              </div>
+
+              <button type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-medium rounded text-xs transition">
+                Save Project Details
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- S3: WORKLOGS -->
+        <section id="vStdLogs" class="view-panel space-y-4 hidden">
+          <div class="flex items-center justify-between bg-white p-3.5 rounded-lg border border-slate-200">
+            <div class="flex items-center gap-2">
+              <select id="selFilterWeek" class="bg-slate-50 border border-slate-200 text-xs rounded px-2.5 py-1.5 font-medium text-slate-700">
+                <option value="all">All Weeks</option>
+                <option value="Week 1">Week 1</option>
+                <option value="Week 2">Week 2</option>
+                <option value="Week 3">Week 3</option>
+                <option value="Week 4">Week 4</option>
+                <option value="Week 5">Week 5</option>
+                <option value="Week 6">Week 6</option>
+                <option value="Week 7">Week 7</option>
+                <option value="Week 8">Week 8</option>
+              </select>
+            </div>
+
+            <button id="btnOpenAddLogStd" type="button" class="text-xs bg-slate-900 hover:bg-slate-800 text-white font-medium px-3 py-1.5 rounded transition">
+              + New Worklog
+            </button>
+          </div>
+
+          <div class="bg-white rounded-lg border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 border-b border-slate-200 text-[11px]">
+                  <tr>
+                    <th class="py-2.5 px-3">Date / Week</th>
+                    <th class="py-2.5 px-3">Category</th>
+                    <th class="py-2.5 px-3">Activity Description</th>
+                    <th class="py-2.5 px-3 text-right">Hours</th>
+                    <th class="py-2.5 px-3">Supervisor Feedback</th>
+                    <th class="py-2.5 px-3">Status</th>
+                    <th class="py-2.5 px-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyStdFullLogs" class="divide-y divide-slate-100">
+                  <!-- Injected via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- S4: TASKS -->
+        <section id="vStdTasks" class="view-panel space-y-4 hidden">
+          <div class="flex items-center justify-between bg-white p-3.5 rounded-lg border border-slate-200">
+            <h2 class="text-sm font-bold text-slate-900">Deliverable Tasks</h2>
+            <button id="btnOpenAddTaskStd" type="button" class="text-xs bg-slate-900 hover:bg-slate-800 text-white font-medium px-3 py-1.5 rounded transition">
+              + Add Task
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div class="bg-slate-100/60 p-3 rounded-lg border border-slate-200 flex flex-col min-h-[350px]">
+              <span class="font-bold text-xs text-slate-700 pb-2 border-b border-slate-200 mb-2">To Do</span>
+              <div id="colTodo" class="space-y-2 flex-1 overflow-y-auto custom-scroll"></div>
+            </div>
+            <div class="bg-slate-100/60 p-3 rounded-lg border border-slate-200 flex flex-col min-h-[350px]">
+              <span class="font-bold text-xs text-blue-900 pb-2 border-b border-slate-200 mb-2">In Progress</span>
+              <div id="colProgress" class="space-y-2 flex-1 overflow-y-auto custom-scroll"></div>
+            </div>
+            <div class="bg-slate-100/60 p-3 rounded-lg border border-slate-200 flex flex-col min-h-[350px]">
+              <span class="font-bold text-xs text-amber-900 pb-2 border-b border-slate-200 mb-2">Under Review</span>
+              <div id="colReview" class="space-y-2 flex-1 overflow-y-auto custom-scroll"></div>
+            </div>
+            <div class="bg-slate-100/60 p-3 rounded-lg border border-slate-200 flex flex-col min-h-[350px]">
+              <span class="font-bold text-xs text-emerald-900 pb-2 border-b border-slate-200 mb-2">Completed</span>
+              <div id="colCompleted" class="space-y-2 flex-1 overflow-y-auto custom-scroll"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- S5: MEETINGS -->
+        <section id="vStdMeetings" class="view-panel space-y-4 hidden">
+          <div class="flex items-center justify-between bg-white p-3.5 rounded-lg border border-slate-200">
+            <h2 class="text-sm font-bold text-slate-900">Consultation Meetings</h2>
+            <button id="btnOpenAddMeetingStd" type="button" class="text-xs bg-slate-900 hover:bg-slate-800 text-white font-medium px-3 py-1.5 rounded transition">
+              + Log Meeting
+            </button>
+          </div>
+
+          <div id="containerStdMeetings" class="space-y-3">
+            <!-- Injected via JS -->
+          </div>
+        </section>
+
+
+        <!-- ==================== SUPERVISOR VIEWS ==================== -->
+
+        <!-- V1: SUPERVISOR DASHBOARD -->
+        <section id="vSupDashboard" class="view-panel space-y-5 hidden">
+          
+          <div class="bg-white p-4 rounded-lg border border-slate-200">
+            <h1 class="text-base font-bold text-slate-900">Supervisor Evaluation Desk</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Review student worklogs, evaluate deliverables, and endorse consultation minutes.</p>
+          </div>
+
+          <!-- Supervisor Stats -->
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-white p-4 rounded-lg border border-slate-200">
+              <span class="text-[11px] text-slate-500 uppercase font-medium">Pending Reviews</span>
+              <div id="statSupPending" class="text-2xl font-bold text-amber-600 mt-0.5">0</div>
+            </div>
+            <div class="bg-white p-4 rounded-lg border border-slate-200">
+              <span class="text-[11px] text-slate-500 uppercase font-medium">Verified Hours</span>
+              <div id="statSupApprovedHours" class="text-2xl font-bold text-slate-900 mt-0.5">0.0</div>
+            </div>
+            <div class="bg-white p-4 rounded-lg border border-slate-200">
+              <span class="text-[11px] text-slate-500 uppercase font-medium">Endorsed Meetings</span>
+              <div id="statSupMeetings" class="text-2xl font-bold text-slate-900 mt-0.5">0</div>
+            </div>
+          </div>
+
+          <!-- Pending Submissions Queue -->
+          <div class="bg-white rounded-lg border border-slate-200 p-4 space-y-3">
+            <h3 class="font-bold text-slate-900 text-xs uppercase tracking-wider">Submissions Pending Review</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 border-y border-slate-200 text-[11px]">
+                  <tr>
+                    <th class="py-2 px-3">Date</th>
+                    <th class="py-2 px-3">Student</th>
+                    <th class="py-2 px-3">Activity Summary</th>
+                    <th class="py-2 px-3">Hours</th>
+                    <th class="py-2 px-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodySupPendingQueue" class="divide-y divide-slate-100">
+                  <!-- Injected via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- V2: SUPERVISOR ALL LOGS -->
+        <section id="vSupLogs" class="view-panel space-y-4 hidden">
+          <div class="bg-white p-4 rounded-lg border border-slate-200">
+            <h2 class="text-sm font-bold text-slate-900">Student Worklogs Audit</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Full ledger of submitted and reviewed activities.</p>
+          </div>
+
+          <div class="bg-white rounded-lg border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 border-b border-slate-200 text-[11px]">
+                  <tr>
+                    <th class="py-2.5 px-3">Date / Week</th>
+                    <th class="py-2.5 px-3">Student</th>
+                    <th class="py-2.5 px-3">Activity Summary</th>
+                    <th class="py-2.5 px-3 text-right">Hours</th>
+                    <th class="py-2.5 px-3">Feedback</th>
+                    <th class="py-2.5 px-3">Status</th>
+                    <th class="py-2.5 px-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodySupAllLogs" class="divide-y divide-slate-100">
+                  <!-- Injected via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- V3: SUPERVISOR MEETINGS -->
+        <section id="vSupMeetings" class="view-panel space-y-4 hidden">
+          <div class="flex items-center justify-between bg-white p-3.5 rounded-lg border border-slate-200">
+            <h2 class="text-sm font-bold text-slate-900">Consultation Minutes</h2>
+            <button id="btnOpenAddMeetingSup" type="button" class="text-xs bg-slate-900 hover:bg-slate-800 text-white font-medium px-3 py-1.5 rounded transition">
+              + Record Meeting
+            </button>
+          </div>
+
+          <div id="containerSupMeetings" class="space-y-3">
+            <!-- Injected via JS -->
+          </div>
+        </section>
+
+        <!-- V4: AUDIT STATEMENT PRINT -->
+        <section id="vSupAudit" class="view-panel space-y-4 hidden">
+          <div class="flex items-center justify-between bg-white p-3.5 rounded-lg border border-slate-200 no-print">
+            <h2 class="text-sm font-bold text-slate-900">Official Progress Audit Statement</h2>
+            <button id="btnPrintAuditDoc" type="button" class="text-xs bg-slate-900 hover:bg-slate-800 text-white font-medium px-4 py-1.5 rounded transition">
+              Print / Save PDF
+            </button>
+          </div>
+
+          <div id="printAuditArea" class="bg-white rounded-lg border border-slate-200 p-8 max-w-3xl mx-auto space-y-6">
+            <div class="border-b border-slate-200 pb-3 text-center space-y-1">
+              <div id="auditDept" class="text-xs font-bold uppercase text-slate-400">Department of Computer Science</div>
+              <h1 id="auditTitle" class="text-base font-bold text-slate-900">Project Title</h1>
+              <div class="text-xs text-slate-500">Official Semester Progress Review & Evaluation Record</div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded border border-slate-200 text-xs">
+              <div><span class="text-slate-400 block text-[10px]">Supervisor</span><span id="auditSup" class="font-semibold">—</span></div>
+              <div><span class="text-slate-400 block text-[10px]">Team</span><span id="auditTeam" class="font-semibold">—</span></div>
+              <div><span class="text-slate-400 block text-[10px]">Approved Hours</span><span id="auditHours" class="font-semibold">0.0h</span></div>
+              <div><span class="text-slate-400 block text-[10px]">Tasks</span><span id="auditTasks" class="font-semibold">0</span></div>
+            </div>
+
+            <div class="space-y-2">
+              <h3 class="text-xs font-bold uppercase text-slate-900 border-b border-slate-200 pb-1">1. Activity Logs</h3>
+              <div id="auditLogsList" class="space-y-1.5 text-xs text-slate-700"></div>
+            </div>
+
+            <div class="space-y-2">
+              <h3 class="text-xs font-bold uppercase text-slate-900 border-b border-slate-200 pb-1">2. Consultation Sessions</h3>
+              <div id="auditMeetingsList" class="space-y-1.5 text-xs text-slate-700"></div>
+            </div>
+
+            <div class="border-t border-slate-200 pt-8 flex justify-between items-end text-xs text-slate-600">
+              <div>
+                <div class="border-b border-slate-400 w-44 mb-1"></div>
+                <span>Lead Student Signature</span>
+              </div>
+              <div class="text-right">
+                <div class="border-b border-slate-400 w-44 mb-1 ml-auto"></div>
+                <span>Supervisor Signature</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+    </div>
+
+  </div>
+
+  <!-- MODALS -->
+
+  <!-- MODAL: ADD ACTIVITY WORKLOG -->
+  <div id="modalAddLog" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-5 space-y-3 border border-slate-200">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 class="text-sm font-bold text-slate-900">Log Daily Activity</h3>
+        <button id="closeModalAddLog" type="button" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+      </div>
+
+      <form id="formAddLog" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-medium text-slate-700 mb-0.5">Date</label>
+            <input type="date" id="inLogDate" class="w-full bg-slate-50 border border-slate-200 rounded p-2 focus:ring-1 focus:ring-slate-900" required>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-0.5">Week</label>
+            <select id="inLogWeek" class="w-full bg-slate-50 border border-slate-200 rounded p-2 focus:ring-1 focus:ring-slate-900">
+              <option value="Week 1">Week 1</option>
+              <option value="Week 2">Week 2</option>
+              <option value="Week 3">Week 3</option>
+              <option value="Week 4">Week 4</option>
+              <option value="Week 5">Week 5</option>
+              <option value="Week 6">Week 6</option>
+              <option value="Week 7" selected>Week 7</option>
+              <option value="Week 8">Week 8</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-medium text-slate-700 mb-0.5">Category</label>
+          <select id="inLogCategory" class="w-full bg-slate-50 border border-slate-200 rounded p-2 focus:ring-1 focus:ring-slate-900">
+            <option value="Development">Development</option>
+            <option value="Research & Literature">Research & Literature</option>
+            <option value="Testing">Testing</option>
+            <option value="Documentation">Documentation</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-medium text-slate-700 mb-0.5">Activity Summary</label>
+          <input type="text" id="inLogTitle" placeholder="Summary of work completed" class="w-full bg-slate-50 border border-slate-200 rounded p-2 focus:ring-1 focus:ring-slate-900" required>
+        </div>
+
+        <div>
+          <label class="block font-medium text-slate-700 mb-0.5">Description</label>
+          <textarea id="inLogDesc" rows="2" placeholder="Details and technical progress..." class="w-full bg-slate-50 border border-slate-200 rounded p-2 focus:ring-1 focus:ring-slate-900"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-medium text-slate-700 mb-0.5">Hours Spent</label>
+            <input type="number" step="0.5" id="inLogHours" value="1.0" class="w-full bg-slate-50 border border-slate-200 rounded p-2 focus:ring-1 focus:ring-slate-900" required>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-0.5">Link (Optional)</label>
+            <input type="text" id="inLogLink" placeholder="https://..." class="w-full bg-slate-50 border border-slate-200 rounded p-2 focus:ring-1 focus:ring-slate-900">
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button id="cancelModalAddLogBtn" type="button" class="px-3 py-1.5 font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded transition">Cancel</button>
+          <button type="submit" class="px-3 py-1.5 font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded transition">Save Log</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD TASK -->
+  <div id="modalAddTask" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-5 space-y-3 border border-slate-200">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 class="text-sm font-bold text-slate-900">Add Task Deliverable</h3>
+        <button id="closeModalAddTask" type="button" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+      </div>
+
+      <form id="formAddTask" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-medium text-slate-700 mb-0.5">Task Title</label>
+          <input type="text" id="inTaskTitle" placeholder="Deliverable name" class="w-full bg-slate-50 border border-slate-200 rounded p-2 focus:ring-1 focus:ring-slate-900" required>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-medium text-slate-700 mb-0.5">Assignee</label>
+            <input type="text" id="inTaskAssignee" placeholder="Name" class="w-full bg-slate-50 border border-slate-200 rounded p-2 focus:ring-1 focus:ring-slate-900">
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-0.5">Priority</label>
+            <select id="inTaskPriority" class="w-full bg-slate-50 border border-slate-200 rounded p-2 focus:ring-1 focus:ring-slate-900">
+              <option value="High">High</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-medium text-slate-700 mb-0.5">Due Date</label>
+            <input type="date" id="inTaskDueDate" class="w-full bg-slate-50 border border-slate-200 rounded p-2 focus:ring-1 focus:ring-slate-900">
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-0.5">Status</label>
+            <select id="inTaskStatus" class="w-full bg-slate-50 border border-slate-200 rounded p-2 focus:ring-1 focus:ring-slate-900">
+              <option value="todo">To Do</option>
+              <option value="progress">In Progress</option>
+              <option value="review">Under Review</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button id="cancelModalAddTaskBtn" type="button" class="px-3 py-1.5 font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded transition">Cancel</button>
+          <button type="submit" class="px-3 py-1.5 font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded transition">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD MEETING -->
+  <div id="modalAddMeeting" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-5 space-y-3 border border-slate-200">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 class="text-sm font-bold text-slate-900">Record Consultation Meeting</h3>
+        <button id="closeModalAddMeeting" type="button" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+      </div>
+
+      <form id="formAddMeeting" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-medium text-slate-700 mb-0.5">Date</label>
+            <input type="date" id="inMeetDate" class="w-full bg-slate-50 border border-slate-200 rounded p-2 focus:ring-1 focus:ring-slate-900" required>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-0.5">Location</label>
+            <input type="text" id="inMeetLocation" placeholder="Room / Office" class="w-full bg-slate-50 border border-slate-200 rounded p-2 focus:ring-1 focus:ring-slate-900">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-medium text-slate-700 mb-0.5">Agenda</label>
+          <input type="text" id="inMeetAgenda" placeholder="Consultation topic..." class="w-full bg-slate-50 border border-slate-200 rounded p-2 focus:ring-1 focus:ring-slate-900" required>
+        </div>
+
+        <div>
+          <label class="block font-medium text-slate-700 mb-0.5">Discussion Summary</label>
+          <textarea id="inMeetDiscussion" rows="2" placeholder="Key points discussed..." class="w-full bg-slate-50 border border-slate-200 rounded p-2 focus:ring-1 focus:ring-slate-900"></textarea>
+        </div>
+
+        <div>
+          <label class="block font-medium text-slate-700 mb-0.5">Action Items</label>
+          <textarea id="inMeetActions" rows="2" placeholder="Agreed directives..." class="w-full bg-slate-50 border border-slate-200 rounded p-2 focus:ring-1 focus:ring-slate-900"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button id="cancelModalAddMeetingBtn" type="button" class="px-3 py-1.5 font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded transition">Cancel</button>
+          <button type="submit" class="px-3 py-1.5 font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded transition">Save Meeting</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SUPERVISOR REVIEW ACTION -->
+  <div id="modalReview" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-5 space-y-3 border border-slate-200">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 class="text-sm font-bold text-slate-900">Review Worklog</h3>
+        <button id="closeModalReview" type="button" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+      </div>
+
+      <div class="p-2.5 bg-slate-50 rounded border border-slate-200 text-xs">
+        <div id="revLogTitle" class="font-bold text-slate-900">Log Title</div>
+        <div id="revLogMeta" class="text-slate-500 text-[11px]">Submitted by Student</div>
+      </div>
+
+      <form id="formReview" class="space-y-3 text-xs">
+        <input type="hidden" id="revLogId">
+
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Verdict</label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-1.5 p-2 border border-slate-200 rounded cursor-pointer hover:bg-slate-50">
+              <input type="radio" name="verdict" value="Approved" checked>
+              <span class="font-medium text-emerald-800">Approve</span>
+            </label>
+            <label class="flex items-center gap-1.5 p-2 border border-slate-200 rounded cursor-pointer hover:bg-slate-50">
+              <input type="radio" name="verdict" value="Revision Needed">
+              <span class="font-medium text-amber-800">Request Revision</span>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-medium text-slate-700 mb-0.5">Supervisor Remarks</label>
+          <textarea id="revFeedback" rows="2" placeholder="Feedback or directives..." class="w-full bg-slate-50 border border-slate-200 rounded p-2 focus:ring-1 focus:ring-slate-900" required></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button id="cancelModalReviewBtn" type="button" class="px-3 py-1.5 font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded transition">Cancel</button>
+          <button type="submit" class="px-3 py-1.5 font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded transition">Submit Review</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'fyp_portal_clean_v5';
+
+    // Completely blank initial state: NO mock data, NO mock text
+    const EMPTY_STATE = {
+      currentUser: null,
+      project: {
+        title: '',
+        abstract: '',
+        department: '',
+        batch: '',
+        supervisor: '',
+        team: ''
+      },
+      worklogs: [],
+      tasks: [],
+      meetings: []
+    };
+
+    let appState = loadState();
+    let activeView = '';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.project) return parsed;
+        }
+      } catch (e) {
+        console.warn('Storage read error', e);
+      }
+      return JSON.parse(JSON.stringify(EMPTY_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Storage save error', e);
+      }
+      render();
+    }
+
+    // In-page toast
+    function showToast(msg) {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'bg-slate-900 text-white text-xs px-3.5 py-2 rounded shadow-md pointer-events-auto flex items-center gap-2 transform transition duration-150 translate-y-1 opacity-0';
+      el.textContent = msg;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('translate-y-1', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-1');
+        setTimeout(() => el.remove(), 200);
+      }, 2500);
+    }
+
+    // Confirmation Modal
+    let confirmCb = null;
+    function openConfirm(title, msg, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = msg;
+      confirmCb = onOk;
+      document.getElementById('confirmModal').classList.remove('hidden');
+      document.getElementById('confirmModal').classList.add('flex');
+    }
+
+    function closeConfirm() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      document.getElementById('confirmModal').classList.remove('flex');
+      confirmCb = null;
+    }
+
+    // Navigation
+    function switchView(viewId) {
+      activeView = viewId;
+      document.querySelectorAll('.view-panel').forEach(v => v.classList.add('hidden'));
+      const target = document.getElementById(viewId);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        if (b.getAttribute('data-view') === viewId) {
+          b.className = 'nav-btn w-full text-left py-2 px-3 rounded text-xs font-semibold bg-slate-900 text-white';
+        } else {
+          b.className = 'nav-btn w-full text-left py-2 px-3 rounded text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100';
+        }
+      });
+
+      const titles = {
+        vStdDashboard: 'Dashboard',
+        vStdProject: 'Project Settings',
+        vStdLogs: 'Activity Logs',
+        vStdTasks: 'Deliverables',
+        vStdMeetings: 'Meetings',
+        vSupDashboard: 'Dashboard',
+        vSupLogs: 'Worklogs',
+        vSupMeetings: 'Meetings',
+        vSupAudit: 'Audit Statement'
+      };
+      document.getElementById('topPageTitle').textContent = titles[viewId] || 'Portal';
+
+      if (viewId === 'vSupAudit') renderAudit();
+    }
+
+    // Master Render
+    function render() {
+      const authScreen = document.getElementById('authScreen');
+      const appShell = document.getElementById('appShell');
+
+      if (!appState.currentUser) {
+        authScreen.classList.remove('hidden');
+        appShell.classList.add('hidden');
+        return;
+      }
+
+      authScreen.classList.add('hidden');
+      appShell.classList.remove('hidden');
+
+      const user = appState.currentUser;
+      const isStudent = user.role === 'student';
+
+      document.getElementById('sideRoleTag').textContent = isStudent ? 'Student' : 'Supervisor';
+      document.getElementById('sideUserName').textContent = user.name;
+      document.getElementById('sideUserEmail').textContent = user.email;
+      document.getElementById('topSectionName').textContent = isStudent ? 'Student Workspace' : 'Supervisor Portal';
+
+      buildNav(user.role);
+
+      if (isStudent) {
+        renderStudent();
+        if (!activeView || !activeView.startsWith('vStd')) switchView('vStdDashboard');
+        else switchView(activeView);
+      } else {
+        renderSupervisor();
+        if (!activeView || !activeView.startsWith('vSup')) switchView('vSupDashboard');
+        else switchView(activeView);
+      }
+    }
+
+    function buildNav(role) {
+      const nav = document.getElementById('sidebarNav');
+      nav.innerHTML = '';
+
+      const stdItems = [
+        { id: 'vStdDashboard', label: 'Dashboard' },
+        { id: 'vStdProject', label: 'Project Settings' },
+        { id: 'vStdLogs', label: 'Activity Logs' },
+        { id: 'vStdTasks', label: 'Deliverables' },
+        { id: 'vStdMeetings', label: 'Meetings' }
+      ];
+
+      const supItems = [
+        { id: 'vSupDashboard', label: 'Dashboard' },
+        { id: 'vSupLogs', label: 'Worklogs Review' },
+        { id: 'vSupMeetings', label: 'Meetings Ledger' },
+        { id: 'vSupAudit', label: 'Audit Statement' }
+      ];
+
+      const list = role === 'student' ? stdItems : supItems;
+      list.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('data-view', item.id);
+        btn.className = 'nav-btn w-full text-left py-2 px-3 rounded text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition';
+        btn.textContent = item.label;
+        btn.addEventListener('click', () => switchView(item.id));
+        nav.appendChild(btn);
+      });
+    }
+
+    // STUDENT RENDERING
+    function renderStudent() {
+      const p = appState.project;
+      const title = p.title.trim();
+      document.getElementById('dispDashTitle').textContent = title || 'Untitled Project (Click Project Settings to edit)';
+      document.getElementById('dispDashSupervisor').textContent = p.supervisor.trim() || 'Unassigned';
+      document.getElementById('dispDashTeam').textContent = p.team.trim() || 'Unassigned';
+
+      // Settings form values
+      document.getElementById('inProjTitle').value = p.title || '';
+      document.getElementById('inProjDept').value = p.department || '';
+      document.getElementById('inProjSupervisor').value = p.supervisor || '';
+      document.getElementById('inProjBatch').value = p.batch || '';
+      document.getElementById('inProjTeam').value = p.team || '';
+      document.getElementById('inProjAbstract').value = p.abstract || '';
+
+      // Stats
+      const approvedHours = appState.worklogs.filter(w => w.status === 'Approved').reduce((s, w) => s + parseFloat(w.hours || 0), 0);
+      document.getElementById('statStdApprovedHours').textContent = approvedHours.toFixed(1);
+
+      const pendingCount = appState.worklogs.filter(w => w.status === 'Pending Review').length;
+      document.getElementById('statStdPending').textContent = pendingCount;
+
+      const compTasks = appState.tasks.filter(t => t.status === 'completed').length;
+      document.getElementById('statStdTasks').textContent = `${compTasks}/${appState.tasks.length}`;
+
+      document.getElementById('statStdMeetings').textContent = appState.meetings.length;
+
+      // Render Tables
+      renderStdDashLogs();
+      renderStdFullLogs();
+      renderTasks();
+      renderStdMeetings();
+    }
+
+    function renderStdDashLogs() {
+      const tbody = document.getElementById('tbodyStdDashLogs');
+      const recents = [...appState.worklogs].reverse().slice(0, 4);
+
+      if (recents.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-5 text-center text-slate-400">No activity logs recorded yet.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = recents.map(w => {
+        let stClass = 'bg-slate-100 text-slate-600';
+        if (w.status === 'Approved') stClass = 'bg-emerald-50 text-emerald-800 font-semibold';
+        else if (w.status === 'Pending Review') stClass = 'bg-amber-50 text-amber-800 font-semibold';
+        else if (w.status === 'Revision Needed') stClass = 'bg-rose-50 text-rose-800 font-semibold';
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 font-medium text-slate-500 whitespace-nowrap">${w.date}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${w.week}</td>
+            <td class="py-2.5 px-3"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px]">${w.category}</span></td>
+            <td class="py-2.5 px-3 font-medium text-slate-800 max-w-xs truncate">${w.title}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-800">${w.hours}h</td>
+            <td class="py-2.5 px-3 text-slate-500 text-[11px]">${w.feedback ? `"${w.feedback}"` : '—'}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[11px] ${stClass}">${w.status}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderStdFullLogs() {
+      const tbody = document.getElementById('tbodyStdFullLogs');
+      const weekFilter = document.getElementById('selFilterWeek').value;
+
+      let filtered = [...appState.worklogs].reverse();
+      if (weekFilter !== 'all') filtered = filtered.filter(w => w.week === weekFilter);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">No activity logs found. Click "+ New Worklog" to add an entry.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(w => {
+        let stClass = 'bg-slate-100 text-slate-600';
+        if (w.status === 'Approved') stClass = 'bg-emerald-50 text-emerald-800 font-semibold';
+        else if (w.status === 'Pending Review') stClass = 'bg-amber-50 text-amber-800 font-semibold';
+        else if (w.status === 'Revision Needed') stClass = 'bg-rose-50 text-rose-800 font-semibold';
+
+        return `
+          <tr class="hover:bg-slate-50 align-top">
+            <td class="py-3 px-3 whitespace-nowrap font-medium text-slate-600">
+              <div>${w.week}</div>
+              <div class="text-[10px] text-slate-400">${w.date}</div>
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px]">${w.category}</span>
+            </td>
+            <td class="py-3 px-3 max-w-sm">
+              <div class="font-bold text-slate-900">${w.title}</div>
+              ${w.desc ? `<div class="text-slate-600 text-[11px] mt-0.5">${w.desc}</div>` : ''}
+              ${w.link ? `<a href="${w.link}" target="_blank" rel="noopener noreferrer" class="text-slate-900 underline text-[11px] mt-1 inline-block">Link ↗</a>` : ''}
+            </td>
+            <td class="py-3 px-3 text-right font-semibold text-slate-800">${w.hours}h</td>
+            <td class="py-3 px-3 max-w-xs text-[11px]">
+              ${w.feedback ? `<div class="italic text-slate-700 bg-blue-50/60 p-1.5 rounded border border-blue-100">"${w.feedback}"</div>` : '<span class="text-slate-300">—</span>'}
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded text-[11px] ${stClass}">${w.status}</span>
+            </td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <button type="button" class="btn-del-log text-slate-300 hover:text-rose-600 px-1 font-bold" data-id="${w.id}">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.btn-del-log').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = e.currentTarget.getAttribute('data-id');
+          openConfirm('Delete Log', 'Remove this activity log?', () => {
+            appState.worklogs = appState.worklogs.filter(w => w.id !== id);
+            saveState();
+            showToast('Log removed');
+          });
+        });
+      });
+    }
+
+    function renderTasks() {
+      const colTodo = document.getElementById('colTodo');
+      const colProgress = document.getElementById('colProgress');
+      const colReview = document.getElementById('colReview');
+      const colCompleted = document.getElementById('colCompleted');
+
+      colTodo.innerHTML = '';
+      colProgress.innerHTML = '';
+      colReview.innerHTML = '';
+      colCompleted.innerHTML = '';
+
+      let counts = { todo: 0, progress: 0, review: 0, completed: 0 };
+
+      appState.tasks.forEach(t => {
+        counts[t.status] = (counts[t.status] || 0) + 1;
+
+        let priBadge = 'bg-slate-100 text-slate-700';
+        if (t.priority === 'High') priBadge = 'bg-rose-50 text-rose-800 font-semibold';
+        else if (t.priority === 'Medium') priBadge = 'bg-amber-50 text-amber-800 font-semibold';
+
+        const card = document.createElement('div');
+        card.className = 'bg-white p-3 rounded border border-slate-200 shadow-2xs space-y-2 text-xs';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] px-1.5 py-0.2 rounded ${priBadge}">${t.priority}</span>
+            <button type="button" class="btn-del-task text-slate-300 hover:text-rose-500 font-bold" data-id="${t.id}">✕</button>
+          </div>
+          <div class="font-bold text-slate-900 leading-snug">${t.title}</div>
+          <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-100">
+            <span>${t.assignee || 'Unassigned'}</span>
+            <span>${t.dueDate || ''}</span>
+          </div>
+          <div class="pt-1 flex items-center justify-between">
+            <span class="text-[10px] text-slate-400 uppercase font-semibold">Move:</span>
+            <select class="sel-task-status text-[11px] bg-slate-50 border border-slate-200 rounded px-1.5 py-0.5" data-id="${t.id}">
+              <option value="todo" ${t.status === 'todo' ? 'selected' : ''}>To Do</option>
+              <option value="progress" ${t.status === 'progress' ? 'selected' : ''}>In Progress</option>
+              <option value="review" ${t.status === 'review' ? 'selected' : ''}>Review</option>
+              <option value="completed" ${t.status === 'completed' ? 'selected' : ''}>Completed</option>
+            </select>
+          </div>
+        `;
+
+        if (t.status === 'todo') colTodo.appendChild(card);
+        else if (t.status === 'progress') colProgress.appendChild(card);
+        else if (t.status === 'review') colReview.appendChild(card);
+        else if (t.status === 'completed') colCompleted.appendChild(card);
+      });
+
+      if (counts.todo === 0) colTodo.innerHTML = '<div class="text-center py-4 text-slate-400 text-xs">No tasks</div>';
+      if (counts.progress === 0) colProgress.innerHTML = '<div class="text-center py-4 text-slate-400 text-xs">No tasks</div>';
+      if (counts.review === 0) colReview.innerHTML = '<div class="text-center py-4 text-slate-400 text-xs">No tasks</div>';
+      if (counts.completed === 0) colCompleted.innerHTML = '<div class="text-center py-4 text-slate-400 text-xs">No tasks</div>';
+
+      document.querySelectorAll('.sel-task-status').forEach(sel => {
+        sel.addEventListener('change', (e) => {
+          const tId = e.currentTarget.getAttribute('data-id');
+          const t = appState.tasks.find(x => x.id === tId);
+          if (t) {
+            t.status = e.currentTarget.value;
+            saveState();
+            showToast('Task updated');
+          }
+        });
+      });
+
+      document.querySelectorAll('.btn-del-task').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const tId = e.currentTarget.getAttribute('data-id');
+          openConfirm('Delete Task', 'Remove this task?', () => {
+            appState.tasks = appState.tasks.filter(x => x.id !== tId);
+            saveState();
+            showToast('Task removed');
+          });
+        });
+      });
+    }
+
+    function renderStdMeetings() {
+      const container = document.getElementById('containerStdMeetings');
+      if (appState.meetings.length === 0) {
+        container.innerHTML = '<div class="bg-white p-6 rounded-lg border border-slate-200 text-center text-slate-400 text-xs">No consultation meetings recorded. Click "+ Log Meeting" to add minutes.</div>';
+        return;
+      }
+
+      container.innerHTML = appState.meetings.map(m => `
+        <div class="bg-white p-4 rounded-lg border border-slate-200 space-y-2 text-xs">
+          <div class="flex items-start justify-between border-b border-slate-100 pb-2">
+            <div>
+              <div class="font-bold text-slate-900">${m.agenda}</div>
+              <div class="text-[11px] text-slate-500">Date: ${m.date} • ${m.location || 'Faculty Office'}</div>
+            </div>
+            <button type="button" class="btn-del-meet text-slate-300 hover:text-rose-500 font-bold" data-id="${m.id}">✕</button>
+          </div>
+          ${m.discussion ? `<div class="text-slate-600">${m.discussion}</div>` : ''}
+          ${m.actionItems ? `<div class="bg-slate-50 p-2 rounded text-slate-700 whitespace-pre-line"><strong>Actions:</strong>\n${m.actionItems}</div>` : ''}
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.btn-del-meet').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = e.currentTarget.getAttribute('data-id');
+          openConfirm('Delete Meeting', 'Remove this meeting record?', () => {
+            appState.meetings = appState.meetings.filter(m => m.id !== id);
+            saveState();
+            showToast('Meeting removed');
+          });
+        });
+      });
+    }
+
+    // SUPERVISOR RENDERING
+    function renderSupervisor() {
+      const pendingLogs = appState.worklogs.filter(w => w.status === 'Pending Review');
+      document.getElementById('statSupPending').textContent = pendingLogs.length;
+
+      const totalH = appState.worklogs.filter(w => w.status === 'Approved').reduce((s, w) => s + parseFloat(w.hours || 0), 0);
+      document.getElementById('statSupApprovedHours').textContent = totalH.toFixed(1);
+
+      document.getElementById('statSupMeetings').textContent = appState.meetings.length;
+
+      // Pending Queue
+      const queueTbody = document.getElementById('tbodySupPendingQueue');
+      if (pendingLogs.length === 0) {
+        queueTbody.innerHTML = '<tr><td colspan="5" class="py-5 text-center text-slate-400">No submissions currently pending review.</td></tr>';
+      } else {
+        queueTbody.innerHTML = pendingLogs.map(w => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 font-medium text-slate-500 whitespace-nowrap">${w.date}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${w.week}</td>
+            <td class="py-2.5 px-3 font-medium text-slate-800 max-w-xs truncate">${w.title}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-800">${w.hours}h</td>
+            <td class="py-2.5 px-3 text-right">
+              <button type="button" class="btn-eval-worklog px-2.5 py-1 bg-slate-900 text-white rounded text-[11px] font-medium hover:bg-slate-800 transition" data-id="${w.id}">
+                Review
+              </button>
+            </td>
+          </tr>
+        `).join('');
+
+        document.querySelectorAll('.btn-eval-worklog').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const id = e.currentTarget.getAttribute('data-id');
+            openReviewModal(id);
+          });
+        });
+      }
+
+      // All Logs
+      renderSupAllLogs();
+      renderSupMeetings();
+    }
+
+    function renderSupAllLogs() {
+      const tbody = document.getElementById('tbodySupAllLogs');
+      if (appState.worklogs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">No student worklogs submitted yet.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = [...appState.worklogs].reverse().map(w => {
+        let stClass = 'bg-slate-100 text-slate-600';
+        if (w.status === 'Approved') stClass = 'bg-emerald-50 text-emerald-800 font-semibold';
+        else if (w.status === 'Pending Review') stClass = 'bg-amber-50 text-amber-800 font-semibold';
+        else if (w.status === 'Revision Needed') stClass = 'bg-rose-50 text-rose-800 font-semibold';
+
+        return `
+          <tr class="hover:bg-slate-50 align-top">
+            <td class="py-3 px-3 whitespace-nowrap text-slate-500 font-medium">${w.date} (${w.week})</td>
+            <td class="py-3 px-3 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px]">${w.category}</span></td>
+            <td class="py-3 px-3 max-w-sm">
+              <div class="font-bold text-slate-900">${w.title}</div>
+              ${w.desc ? `<div class="text-slate-600 text-[11px] mt-0.5">${w.desc}</div>` : ''}
+            </td>
+            <td class="py-3 px-3 text-right font-semibold text-slate-800">${w.hours}h</td>
+            <td class="py-3 px-3 max-w-xs text-[11px]">
+              ${w.feedback ? `<div class="italic text-slate-700 bg-blue-50/60 p-1 rounded">"${w.feedback}"</div>` : '<span class="text-slate-300">—</span>'}
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[11px] ${stClass}">${w.status}</span></td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <button type="button" class="btn-eval-worklog-2 px-2.5 py-1 bg-slate-900 text-white rounded text-[11px] font-medium hover:bg-slate-800 transition" data-id="${w.id}">
+                Evaluate
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.btn-eval-worklog-2').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = e.currentTarget.getAttribute('data-id');
+          openReviewModal(id);
+        });
+      });
+    }
+
+    function renderSupMeetings() {
+      const container = document.getElementById('containerSupMeetings');
+      if (appState.meetings.length === 0) {
+        container.innerHTML = '<div class="bg-white p-6 rounded-lg border border-slate-200 text-center text-slate-400 text-xs">No meetings recorded.</div>';
+        return;
+      }
+
+      container.innerHTML = appState.meetings.map(m => `
+        <div class="bg-white p-4 rounded-lg border border-slate-200 space-y-2 text-xs">
+          <div class="flex items-start justify-between border-b border-slate-100 pb-2">
+            <div>
+              <div class="font-bold text-slate-900">${m.agenda}</div>
+              <div class="text-[11px] text-slate-500">Date: ${m.date} • ${m.location || 'Faculty Office'}</div>
+            </div>
+            <button type="button" class="btn-del-meet-sup text-slate-300 hover:text-rose-500 font-bold" data-id="${m.id}">✕</button>
+          </div>
+          ${m.discussion ? `<div class="text-slate-600">${m.discussion}</div>` : ''}
+          ${m.actionItems ? `<div class="bg-slate-50 p-2 rounded text-slate-700 whitespace-pre-line"><strong>Directives:</strong>\n${m.actionItems}</div>` : ''}
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.btn-del-meet-sup').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = e.currentTarget.getAttribute('data-id');
+          openConfirm('Delete Meeting', 'Remove this consultation record?', () => {
+            appState.meetings = appState.meetings.filter(m => m.id !== id);
+            saveState();
+            showToast('Meeting removed');
+          });
+        });
+      });
+    }
+
+    function renderAudit() {
+      const p = appState.project;
+      document.getElementById('auditTitle').textContent = p.title.trim() || 'Untitled Project';
+      document.getElementById('auditDept').textContent = p.department.trim() || 'Department of Computer Science';
+      document.getElementById('auditSup').textContent = p.supervisor.trim() || '—';
+      document.getElementById('auditTeam').textContent = p.team.trim() || '—';
+
+      const totalH = appState.worklogs.filter(w => w.status === 'Approved').reduce((s, w) => s + parseFloat(w.hours || 0), 0);
+      document.getElementById('auditHours').textContent = `${totalH.toFixed(1)}h`;
+      document.getElementById('auditTasks').textContent = appState.tasks.filter(t => t.status === 'completed').length;
+
+      const logsBox = document.getElementById('auditLogsList');
+      const approved = appState.worklogs.filter(w => w.status === 'Approved');
+      if (approved.length > 0) {
+        logsBox.innerHTML = approved.map(w => `
+          <div class="p-2 border border-slate-200 rounded">
+            <div class="flex justify-between font-bold text-slate-900">
+              <span>${w.title} (${w.category})</span>
+              <span class="text-slate-500 font-normal">${w.hours}h • ${w.date}</span>
+            </div>
+            ${w.feedback ? `<div class="text-blue-900 italic text-[11px] mt-0.5">Remarks: "${w.feedback}"</div>` : ''}
+          </div>
+        `).join('');
+      } else {
+        logsBox.innerHTML = '<div class="text-slate-400 italic">No approved logs.</div>';
+      }
+
+      const meetBox = document.getElementById('auditMeetingsList');
+      if (appState.meetings.length > 0) {
+        meetBox.innerHTML = appState.meetings.map(m => `
+          <div class="p-2 border border-slate-200 rounded">
+            <div class="font-bold text-slate-900">${m.agenda} (${m.date})</div>
+            ${m.discussion ? `<div class="text-slate-600 text-[11px]">${m.discussion}</div>` : ''}
+          </div>
+        `).join('');
+      } else {
+        meetBox.innerHTML = '<div class="text-slate-400 italic">No meetings recorded.</div>';
+      }
+    }
+
+    function openReviewModal(logId) {
+      const log = appState.worklogs.find(w => w.id === logId);
+      if (!log) return;
+      document.getElementById('revLogId').value = logId;
+      document.getElementById('revLogTitle').textContent = log.title;
+      document.getElementById('revLogMeta').textContent = `${log.week} • ${log.hours}h`;
+      document.getElementById('revFeedback').value = log.feedback || '';
+
+      const m = document.getElementById('modalReview');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    // INITIALIZATION & EVENT LISTENERS
+    document.addEventListener('DOMContentLoaded', () => {
+
+      // Quick Sign In Buttons
+      document.getElementById('quickStudentLoginBtn').addEventListener('click', () => {
+        document.getElementById('loginEmail').value = 'student@uni.edu';
+        document.getElementById('loginPassword').value = '123456';
+        document.getElementById('formLogin').requestSubmit();
+      });
+
+      document.getElementById('quickSupervisorLoginBtn').addEventListener('click', () => {
+        document.getElementById('loginEmail').value = 'supervisor@uni.edu';
+        document.getElementById('loginPassword').value = '123456';
+        document.getElementById('formLogin').requestSubmit();
+      });
+
+      // Login Submit
+      document.getElementById('formLogin').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+        const isSup = email.includes('supervisor');
+        appState.currentUser = {
+          email: email,
+          name: isSup ? 'Supervisor' : 'Student',
+          role: isSup ? 'supervisor' : 'student'
+        };
+        saveState();
+        showToast('Signed in successfully');
+      });
+
+      // Sign Out
+      document.getElementById('logoutBtn').addEventListener('click', () => {
+        openConfirm('Sign Out', 'Sign out of your portal session?', () => {
+          appState.currentUser = null;
+          saveState();
+          showToast('Signed out');
+        });
+      });
+
+      // Confirm dialog buttons
+      document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+      document.getElementById('confirmProceedBtn').addEventListener('click', () => {
+        if (confirmCb) confirmCb();
+        closeConfirm();
+      });
+
+      // Top Configure Project Button
+      document.getElementById('btnConfigureProjectTop').addEventListener('click', () => {
+        if (appState.currentUser && appState.currentUser.role === 'student') {
+          switchView('vStdProject');
+        } else {
+          showToast('Project settings are managed in student workspace.');
+        }
+      });
+
+      // Save Project Details Form
+      document.getElementById('formSaveProjectDetails').addEventListener('submit', (e) => {
+        e.preventDefault();
+        appState.project.title = document.getElementById('inProjTitle').value;
+        appState.project.department = document.getElementById('inProjDept').value;
+        appState.project.supervisor = document.getElementById('inProjSupervisor').value;
+        appState.project.batch = document.getElementById('inProjBatch').value;
+        appState.project.team = document.getElementById('inProjTeam').value;
+        appState.project.abstract = document.getElementById('inProjAbstract').value;
+        saveState();
+        showToast('Project details saved');
+      });
+
+      // Student Modals Open
+      document.getElementById('btnOpenAddLogStdDash').addEventListener('click', () => {
+        document.getElementById('inLogDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('modalAddLog').classList.remove('hidden');
+        document.getElementById('modalAddLog').classList.add('flex');
+      });
+
+      document.getElementById('btnOpenAddLogStd').addEventListener('click', () => {
+        document.getElementById('inLogDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('modalAddLog').classList.remove('hidden');
+        document.getElementById('modalAddLog').classList.add('flex');
+      });
+
+      document.getElementById('btnOpenAddTaskStd').addEventListener('click', () => {
+        document.getElementById('modalAddTask').classList.remove('hidden');
+        document.getElementById('modalAddTask').classList.add('flex');
+      });
+
+      document.getElementById('btnOpenAddMeetingStd').addEventListener('click', () => {
+        document.getElementById('inMeetDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('modalAddMeeting').classList.remove('hidden');
+        document.getElementById('modalAddMeeting').classList.add('flex');
+      });
+
+      document.getElementById('btnOpenAddMeetingSup').addEventListener('click', () => {
+        document.getElementById('inMeetDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('modalAddMeeting').classList.remove('hidden');
+        document.getElementById('modalAddMeeting').classList.add('flex');
+      });
+
+      // Filter
+      document.getElementById('selFilterWeek').addEventListener('change', renderStdFullLogs);
+
+      // Print Audit
+      document.getElementById('btnPrintAuditDoc').addEventListener('click', () => window.print());
+
+      // Add Log Form Submit
+      document.getElementById('closeModalAddLog').addEventListener('click', () => {
+        document.getElementById('modalAddLog').classList.add('hidden');
+        document.getElementById('modalAddLog').classList.remove('flex');
+      });
+      document.getElementById('cancelModalAddLogBtn').addEventListener('click', () => {
+        document.getElementById('modalAddLog').classList.add('hidden');
+        document.getElementById('modalAddLog').classList.remove('flex');
+      });
+
+      document.getElementById('formAddLog').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const item = {
+          id: 'w_' + Date.now(),
+          date: document.getElementById('inLogDate').value,
+          week: document.getElementById('inLogWeek').value,
+          category: document.getElementById('inLogCategory').value,
+          title: document.getElementById('inLogTitle').value,
+          desc: document.getElementById('inLogDesc').value,
+          hours: parseFloat(document.getElementById('inLogHours').value || 1.0),
+          link: document.getElementById('inLogLink').value,
+          status: 'Pending Review',
+          feedback: ''
+        };
+        appState.worklogs.push(item);
+        saveState();
+        document.getElementById('modalAddLog').classList.add('hidden');
+        document.getElementById('modalAddLog').classList.remove('flex');
+        document.getElementById('formAddLog').reset();
+        showToast('Activity logged');
+      });
+
+      // Add Task Form Submit
+      document.getElementById('closeModalAddTask').addEventListener('click', () => {
+        document.getElementById('modalAddTask').classList.add('hidden');
+        document.getElementById('modalAddTask').classList.remove('flex');
+      });
+      document.getElementById('cancelModalAddTaskBtn').addEventListener('click', () => {
+        document.getElementById('modalAddTask').classList.add('hidden');
+        document.getElementById('modalAddTask').classList.remove('flex');
+      });
+
+      document.getElementById('formAddTask').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const task = {
+          id: 't_' + Date.now(),
+          title: document.getElementById('inTaskTitle').value,
+          assignee: document.getElementById('inTaskAssignee').value,
+          priority: document.getElementById('inTaskPriority').value,
+          dueDate: document.getElementById('inTaskDueDate').value,
+          status: document.getElementById('inTaskStatus').value
+        };
+        appState.tasks.push(task);
+        saveState();
+        document.getElementById('modalAddTask').classList.add('hidden');
+        document.getElementById('modalAddTask').classList.remove('flex');
+        document.getElementById('formAddTask').reset();
+        showToast('Task added');
+      });
+
+      // Add Meeting Form Submit
+      document.getElementById('closeModalAddMeeting').addEventListener('click', () => {
+        document.getElementById('modalAddMeeting').classList.add('hidden');
+        document.getElementById('modalAddMeeting').classList.remove('flex');
+      });
+      document.getElementById('cancelModalAddMeetingBtn').addEventListener('click', () => {
+        document.getElementById('modalAddMeeting').classList.add('hidden');
+        document.getElementById('modalAddMeeting').classList.remove('flex');
+      });
+
+      document.getElementById('formAddMeeting').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const m = {
+          id: 'm_' + Date.now(),
+          date: document.getElementById('inMeetDate').value,
+          location: document.getElementById('inMeetLocation').value,
+          agenda: document.getElementById('inMeetAgenda').value,
+          discussion: document.getElementById('inMeetDiscussion').value,
+          actionItems: document.getElementById('inMeetActions').value
+        };
+        appState.meetings.unshift(m);
+        saveState();
+        document.getElementById('modalAddMeeting').classList.add('hidden');
+        document.getElementById('modalAddMeeting').classList.remove('flex');
+        document.getElementById('formAddMeeting').reset();
+        showToast('Meeting logged');
+      });
+
+      // Review Modal Submit
+      document.getElementById('closeModalReview').addEventListener('click', () => {
+        document.getElementById('modalReview').classList.add('hidden');
+        document.getElementById('modalReview').classList.remove('flex');
+      });
+      document.getElementById('cancelModalReviewBtn').addEventListener('click', () => {
+        document.getElementById('modalReview').classList.add('hidden');
+        document.getElementById('modalReview').classList.remove('flex');
+      });
+
+      document.getElementById('formReview').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('revLogId').value;
+        const feedback = document.getElementById('revFeedback').value;
+        const radios = document.getElementsByName('verdict');
+        let selected = 'Approved';
+        for (const r of radios) {
+          if (r.checked) selected = r.value;
+        }
+
+        const log = appState.worklogs.find(w => w.id === id);
+        if (log) {
+          log.status = selected;
+          log.feedback = feedback;
+          saveState();
+          document.getElementById('modalReview').classList.add('hidden');
+          document.getElementById('modalReview').classList.remove('flex');
+          showToast(`Marked as ${selected}`);
+        }
+      });
+
+      // Initial Render
+      render();
+    });
+  </script>
+</body>
+</html>
